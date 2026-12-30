@@ -14,12 +14,14 @@
 
 ```toml
 [dependencies]
-mime = { git = "https://github.com/neko233-com/wang-mime", tag = "v0.1.0" }
+Mime = { git = "https://github.com/neko233-com/wang-mime", branch = "main" }
 ```
 
 ## 测试
 
 ```bash
-wang test tests/Mime.test.wang
-wang test --native tests/Mime.test.wang
+CWANG=0 wang test tests/Mime.test.wang
+CWANG=0 wang test --native tests/Mime.test.wang
 ```
+
+0.2：MediaType(raw) 校验最多4096字节的可打印ASCII媒体类型及简单参数（不支持转义），返回小写基础类型或空串；ExtOf/IsText 使用同一校验，CSV 映射 text/csv。此库不做内容嗅探或安全授权。

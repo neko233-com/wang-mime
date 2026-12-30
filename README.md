@@ -14,12 +14,14 @@ File extension ↔ MIME type mapping and text classification in pure Wang.
 
 ```toml
 [dependencies]
-mime = { git = "https://github.com/neko233-com/wang-mime", tag = "v0.1.0" }
+Mime = { git = "https://github.com/neko233-com/wang-mime", branch = "main" }
 ```
 
 ## Test
 
 ```bash
-wang test tests/Mime.test.wang
-wang test --native tests/Mime.test.wang
+CWANG=0 wang test tests/Mime.test.wang
+CWANG=0 wang test --native tests/Mime.test.wang
 ```
+
+0.2: `MediaType(raw)` returns lowercase base type, or empty on invalid/unsupported printable-ASCII media type (max4096 bytes; simple token or quoted parameters, no escapes). `ExtOf` and `IsText` use this check; `+json`/`+xml` are textual classifications. CSV maps to text/csv. Extension lookup is not content validation. Use exact reviewed main commit lock.

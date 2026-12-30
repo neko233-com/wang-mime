@@ -26,7 +26,8 @@ pub fn TypeOf(ext: string) -> string {
     if (e == "js" || e == "mjs") { return "text/javascript"; }
     if (e == "css") { return "text/css"; }
     if (e == "html" || e == "htm") { return "text/html"; }
-    if (e == "txt" || e == "md" || e == "csv" || e == "log") { return "text/plain"; }
+    if (e == "csv") { return "text/csv"; }
+    if (e == "txt" || e == "md" || e == "log") { return "text/plain"; }
     if (e == "wasm") { return "application/wasm"; }
     if (e == "zip") { return "application/zip"; }
     if (e == "gz") { return "application/gzip"; }
@@ -38,13 +39,78 @@ pub fn TypeOf(ext: string) -> string {
     return "application/octet-stream";
 }
 
+fn IsToken(c: string) -> bool {
+    return (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") ||
+        (c >= "0" && c <= "9") || "!#$%&'*+-.^_`|~".IndexOf(c) >= 0;
+}
+
+// Strict bounded ASCII media type; parameter values are checked but not interpreted.
+pub fn MediaType(raw: string) -> string {
+    if (raw.Len() > 4096) { return ""; }
+    var j: int32 = 0;
+    while (j < raw.Len()) {
+        const ch: string = raw.Substr(j, 1);
+        if (ch < " " || ch > "~") { return ""; }
+        j += 1;
+    }
+    const s: string = raw.Trim();
+    const n: int32 = s.Len();
+    var i: int32 = 0;
+    while (i < n && IsToken(s.Substr(i, 1))) { i += 1; }
+    if (i == 0 || i == n || s.Substr(i, 1) != "/") { return ""; }
+    i += 1;
+    const start: int32 = i;
+    while (i < n && IsToken(s.Substr(i, 1))) { i += 1; }
+    if (i == start) { return ""; }
+    const base: string = s.Substr(0, i).ToLower();
+    while (i < n) {
+        while (i < n && s.Substr(i, 1) == " ") { i += 1; }
+        if (i == n || s.Substr(i, 1) != ";") { return ""; }
+        i += 1;
+        while (i < n && s.Substr(i, 1) == " ") { i += 1; }
+        const nameStart: int32 = i;
+        while (i < n && IsToken(s.Substr(i, 1))) { i += 1; }
+        if (i == nameStart || i == n || s.Substr(i, 1) != "=") { return ""; }
+        i += 1;
+        if (i == n) { return ""; }
+        if (s.Substr(i, 1) == "\"") {
+            i += 1;
+            var closed: bool = false;
+            while (i < n) {
+                const c: string = s.Substr(i, 1);
+                i += 1;
+                if (c == "\"") { closed = true; break; }
+                // Restrict to printable ASCII; escaped quotes/bytes are outside this subset.
+                if (c < " " || c > "~" || c == "\\") { return ""; }
+            }
+            if (!closed) { return ""; }
+        } else {
+            const valueStart: int32 = i;
+            while (i < n && IsToken(s.Substr(i, 1))) { i += 1; }
+            if (i == valueStart) { return ""; }
+        }
+    }
+    return base;
+}
+
 pub fn ExtOf(mime: string) -> string {
-    const m: string = mime.Trim().ToLower();
+    const m: string = MediaType(mime);
     if (m == "image/png") { return "png"; }
     if (m == "image/jpeg") { return "jpg"; }
     if (m == "image/gif") { return "gif"; }
     if (m == "image/webp") { return "webp"; }
     if (m == "image/svg+xml") { return "svg"; }
+    if (m == "image/bmp") { return "bmp"; }
+    if (m == "image/x-icon" || m == "image/vnd.microsoft.icon") { return "ico"; }
+    if (m == "audio/flac") { return "flac"; }
+    if (m == "video/quicktime") { return "mov"; }
+    if (m == "application/jsonc") { return "jsonc"; }
+    if (m == "text/csv") { return "csv"; }
+    if (m == "application/gzip") { return "gz"; }
+    if (m == "application/octet-stream") { return "bin"; }
+    if (m == "font/ttf") { return "ttf"; }
+    if (m == "font/otf") { return "otf"; }
+    if (m == "font/woff2") { return "woff2"; }
     if (m == "audio/mpeg") { return "mp3"; }
     if (m == "audio/wav") { return "wav"; }
     if (m == "audio/ogg") { return "ogg"; }
@@ -65,8 +131,9 @@ pub fn ExtOf(mime: string) -> string {
 }
 
 pub fn IsText(mime: string) -> bool {
-    const m: string = mime.Trim().ToLower();
+    const m: string = MediaType(mime);
     if (m.StartsWith("text/")) { return true; }
     return m == "application/json" || m == "application/jsonc" || m == "application/xml" ||
-        m == "application/yaml" || m == "application/toml" || m == "application/javascript";
+        m == "application/yaml" || m == "application/toml" || m == "application/javascript" ||
+        m.EndsWith("+json") || m.EndsWith("+xml");
 }

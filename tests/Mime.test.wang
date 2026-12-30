@@ -1,20 +1,34 @@
-import "../src/lib.wang" as mime;
+import "../src/Mime.wang" as Mime;
 
 @Version("1")
 
 @Test
 fn maps_extensions_and_mime_types(){
-    AssertEq(mime.TypeOf("png"), "image/png");
-    AssertEq(mime.TypeOf(".JPG"), "image/jpeg");
-    AssertEq(mime.TypeOf("json"), "application/json");
-    AssertEq(mime.TypeOf("jsonc"), "application/jsonc");
-    AssertEq(mime.TypeOf("wasm"), "application/wasm");
-    AssertEq(mime.TypeOf("unknown"), "application/octet-stream");
-    AssertEq(mime.ExtOf("image/png"), "png");
-    AssertEq(mime.ExtOf("application/json"), "json");
-    AssertEq(mime.ExtOf("video/mp4"), "mp4");
-    AssertEq(mime.ExtOf("application/unknown"), "");
-    Assert(mime.IsText("text/css"));
-    Assert(mime.IsText("application/json"));
-    Assert(!mime.IsText("image/png"));
+    AssertEq(Mime.TypeOf("png"), "image/png");
+    AssertEq(Mime.TypeOf(".JPG"), "image/jpeg");
+    AssertEq(Mime.TypeOf("json"), "application/json");
+    AssertEq(Mime.TypeOf("jsonc"), "application/jsonc");
+    AssertEq(Mime.TypeOf("wasm"), "application/wasm");
+    AssertEq(Mime.TypeOf("unknown"), "application/octet-stream");
+    AssertEq(Mime.ExtOf("image/png"), "png");
+    AssertEq(Mime.ExtOf("application/json"), "json");
+    AssertEq(Mime.ExtOf("video/mp4"), "mp4");
+    AssertEq(Mime.ExtOf("application/unknown"), "");
+    Assert(Mime.IsText("text/css"));
+    Assert(Mime.IsText("application/json"));
+    Assert(!Mime.IsText("image/png"));
+}
+
+@Test
+fn media_type_validation_and_reverse_map() {
+    AssertEq(Mime.MediaType(" Application/JSON; charset=utf-8 "), "application/json");
+    AssertEq(Mime.MediaType("text/plain; charset=\"utf-8\""), "text/plain");
+    Assert(Mime.IsText("application/problem+json; charset=utf-8"));
+    Assert(!Mime.IsText("text/"));
+    Assert(!Mime.IsText("text/plain\r\nX: bad"));
+    Assert(!Mime.IsText("text/plain; bad"));
+    Assert(!Mime.IsText("text/plain; x=\"unfinished"));
+    AssertEq(Mime.TypeOf("CSV"), "text/csv");
+    AssertEq(Mime.ExtOf("font/woff2"), "woff2");
+    AssertEq(Mime.ExtOf("text/csv; charset=UTF-8"), "csv");
 }
